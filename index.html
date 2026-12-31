@@ -29,6 +29,12 @@ button,input{color:#1b2050;background:#fff;border-color:#cfd4ea}.card{background
 #dock{position:static;transform:none;width:max-content;margin:10px auto;background:#fff;border-color:#d8dcef;gap:14px;padding:12px 24px}
 #dock button{width:74px;height:74px;border-radius:50%;padding:0;font-size:26px;color:#1b2050}#dock small{display:block;font-size:12px}#dock .on{box-shadow:0 0 0 3px #b79cff}
 #info{color:#fff}.tile span{color:#fff;border:0}@media(max-width:600px){.slots>*{flex-basis:160px;height:160px}#dock{gap:2px;padding:8px}#dock button{width:62px;height:62px}}
+
+.slots{gap:12px;padding:52px 8px 34px;min-height:340px}.slots>*{flex-basis:250px;height:250px;border-radius:6px}.slots .tile{overflow:visible}.slots .tile:after{display:none}.slots .tile span{display:none;top:-40px;bottom:auto;background:none;color:#1463d6;font-size:18px}.slots .tile:hover span,.slots .tile:focus-visible span{display:block}
+.slots .tile:hover,.slots .tile:focus-visible{animation:ring 1.2s infinite alternate}@keyframes ring{from{box-shadow:0 0 0 4px #00b8e6}to{box-shadow:0 0 0 7px #7ae8ff}}
+#dock{margin-bottom:34px;overflow:visible;max-width:100%}#dock button{position:relative;width:64px;height:64px}#dock small{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:12px;color:#1463d6}#dock .on small,#dock button:hover small{display:block}#dock .on{box-shadow:0 0 0 4px #00b8e6}
+#codes{text-align:center;max-width:520px;margin:30px auto}#codes input{width:100%;font-size:28px;text-align:center;text-transform:uppercase;margin:12px 0}
+@media(max-width:600px){.slots>*{flex-basis:180px;height:180px}#dock{gap:0;padding:8px}#dock button{width:48px;height:48px;font-size:22px}}
 </style><div id="hero"></div>
 <section id="signin"><h1>🐾 Woof Me In</h1><p>Pick a username and jump into the plaza.</p><input id="name" placeholder="Username" maxlength="16"> <button onclick="signIn()">Sign in</button></section>
 <div id="app" class="w" hidden><header><div><button class="av" aria-label="Settings" onclick="go('Settings')"></button><h1>Woof Me In</h1></div><div><span id="clock"></span></div></header><nav id="nav" hidden></nav><main id="page"></main><div id="dock"></div></div>
@@ -39,7 +45,7 @@ const $=i=>document.getElementById(i),read=k=>{try{return JSON.parse(localStorag
 let user="",D,raf,jx=0,jy=0,jump=false,keys={},R;
 const save=()=>write("woof2:"+user,D);
 function signIn(){user=$("name").value.trim();if(!user)return;D=Object.assign({owned:[],best:{},last:null,fur:0},read("woof2:"+user));write("woofUser",user);$("signin").hidden=true;$("app").hidden=false;go("Home")}
-const tabs={Home:"🏠",Store:"🛍️",Plaza:"🐶",Trophies:"🏆",News:"🔔",Settings:"⚙️"};
+const tabs={Home:"🏠",Store:"🛍️",Codes:"🔑",Plaza:"🐶",Trophies:"🏆",News:"🔔",Settings:"⚙️"};
 const tile=(i,f,big,label)=>`<button class="tile ${big?"big":""}" style="background-image:url(${art[i]})" aria-label="${names[i]}" onclick="${f}(${i})">${label?`<span>${label}</span>`:""}</button>`;
 const slide=d=>$("row").scrollBy({left:d*420});
 const stage=()=>`<div id="view"><div id="info"></div></div><div class="pad"><div id="stick"><div id="knob"></div></div><small>Joystick or arrow keys. Space to jump.</small><button id="jump">Jump</button></div>`;
@@ -49,9 +55,10 @@ function go(t){
  $("dock").innerHTML=Object.entries(tabs).map(([n,e])=>`<button aria-label="${n}" class="${n==t?"on":""}" onclick="go('${n}')">${e}<small>${n}</small></button>`).join("");
  const o=D.owned,A=[["First game",o.length>0],["Full library",o.length==5],["First play",D.last!==null],["Score 10",Object.values(D.best).some(s=>s>=10)],["Score 25",Object.values(D.best).some(s=>s>=25)],["Play all five",Object.keys(D.best).length==5]],L=D.last;
  const P={
- Home:`<span id="who" hidden></span><div class="slots">${o.map(i=>tile(i,"play",0,"▶ Play")).join("")}${`<button class="slot" aria-label="Empty slot, open the store" onclick="go('Store')">+</button>`.repeat(5-o.length)}</div>`,
+ Home:`<span id="who" hidden></span><div class="slots">${o.map(i=>tile(i,"play",0,names[i])).join("")}${`<button class="slot" aria-label="Empty slot, open the store" onclick="go('Store')">+</button>`.repeat(5-o.length)}</div>`,
  Library:`<h2>My games</h2><div class="row">${o.map(i=>tile(i,"play",0,"▶ Play")).join("")||"No games yet. Get one in the Store."}</div>`,
- Store:`<h2>Free games</h2><div class="row">${shelf([2,3])}</div><h2>Premium games</h2><p>Longer rounds, golden bonuses worth 5 and extra lives in racing and space. Unlock with a code.</p><div class="row">${shelf([0,1,4])}</div><div id="offer"></div>`,
+ Store:`<h2>Free games</h2><div class="row">${shelf([2,3])}</div><div id="offer"></div>`,
+ Codes:`<div class="card" id="codes"><h2>Codes</h2><p>Type a code to add its game. One code adds one game.</p><input id="code" aria-label="Game code" placeholder="ABCD-1234" maxlength="12" autocomplete="off"><button onclick="useCode()">Add game</button><p id="msg" role="status"></p></div>`,
  Friends:`<h2>Friends</h2><div class="card">Online friends are coming soon. For now, Biscuit, Luna and Max (computer pups) hang out in the plaza.<p><button onclick="go('Home')">Visit the plaza</button></p></div>`,
  Plaza:`<h2>Puppy Plaza</h2>${stage()}`,
  Trophies:`<h2>Achievements ${A.filter(a=>a[1]).length} / 6</h2><div class="card">${A.map(a=>(a[1]?"✅ ":"🔒 ")+a[0]).join("<br>")}</div>`,
@@ -59,8 +66,10 @@ function go(t){
  Settings:`<h2>Your puppy colour</h2><div class="card">${fur.map((c,i)=>`<button aria-label="Colour ${i+1}" style="background:#${c.toString(16)};width:52px;height:52px;border:${D.fur==i?"4px solid #fff":"0"}" onclick="D.fur=${i};save();go('Settings')"></button> `).join("")}<p>Your data is saved on this device.</p><button onclick="write('woofUser','');location.reload()">Sign out</button></div>`};
  $("page").innerHTML=P[t];if(t=="Plaza")world(-1);scrollTo(0,0)}
 const paid=[0,1,4],shelf=l=>l.map(i=>tile(i,"offer",0,D.owned.includes(i)?"Owned":paid.includes(i)?"★ Premium":"Free")).join("");
-function offer(i){const has=D.owned.includes(i),p=paid.includes(i);$("offer").innerHTML=`<div class="card"><b>${names[i]}</b><p>${how[i]}.</p>${has?`<button onclick="play(${i})">Play</button>`:p?`<input id="code" aria-label="Game code" placeholder="Enter game code" maxlength="12"> <button onclick="redeem(${i})">Unlock</button><p id="msg" role="status"></p>`:`<button onclick="redeem(${i})">Get free game</button>`}</div>`;$("offer").scrollIntoView({block:"nearest"})}
-function redeem(i){if(paid.includes(i)&&$("code").value.trim().toUpperCase()!=codes[i]){$("msg").textContent="That code doesn't match this game. Check it and try again.";return}if(!D.owned.includes(i))D.owned.push(i);save();go("Home")}
+function offer(i){const has=D.owned.includes(i);$("offer").innerHTML=`<div class="card"><b>${names[i]}</b><p>${how[i]}.</p><button onclick="${has?"play":"get"}(${i})">${has?"Play":"Get free game"}</button></div>`}
+function get(i){if(!D.owned.includes(i))D.owned.push(i);save();go("Home")}
+function useCode(){const i=codes.indexOf($("code").value.trim().toUpperCase()),m=$("msg");if(!paid.includes(i)){m.textContent="That code doesn't work. Check it and try again.";return}if(D.owned.includes(i)){m.textContent="You already added "+names[i]+".";return}D.owned.push(i);save();m.textContent=names[i]+" is on your home screen."+(saved()?"":" This browser blocked saving, so it will be gone when you close the page.")}
+const saved=()=>{const d=read("woof2:"+user);return !!d&&d.owned.length==D.owned.length};
 function play(i){cancelAnimationFrame(raf);D.last=i;save();$("page").innerHTML=`<h2>${names[i]}</h2><p>${how[i]}. ${paid.includes(i)?90:45} seconds.</p>${stage()}<button onclick="play(${i})">Restart</button> <button onclick="go('Home')">Back home</button>`;world(i);scrollTo(0,0)}
 function world(g){
  jx=jy=0;jump=false;
@@ -99,7 +108,7 @@ function world(g){
   $("info").textContent=g<0?`Bones: ${score}`:`Score ${score}  ⏱ ${Math.max(0,left)}${g==2?"  🏠 floors "+floors:""}${pro&&road?"  ♥ "+Math.max(0,lives):""}${done?"  Game over!":""}`;
   if(done){D.best[g]=Math.max(score,D.best[g]||0);save()}else raf=requestAnimationFrame(frame)}
  raf=requestAnimationFrame(frame)}
-addEventListener("keydown",e=>{if(e.target.tagName=="INPUT"){if(e.key=="Enter")signIn();return}keys[e.key]=1;if($("view")&&(e.key==" "||e.key.startsWith("Arrow"))){e.preventDefault();if(e.key==" ")jump=true}});
+addEventListener("keydown",e=>{if(e.target.tagName=="INPUT"){if(e.key=="Enter")e.target.id=="code"?useCode():signIn();return}keys[e.key]=1;if($("view")&&(e.key==" "||e.key.startsWith("Arrow"))){e.preventDefault();if(e.key==" ")jump=true}});
 addEventListener("keyup",e=>keys[e.key]=0);addEventListener("blur",()=>keys={});
 setInterval(()=>$("clock").textContent=new Date().toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"}),1000);
 const was=read("woofUser");if(was){$("name").value=was;signIn()}
