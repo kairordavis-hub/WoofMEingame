@@ -5,141 +5,152 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Woof Me In</title>
 <style>
-body{margin:0;background:#232338;color:#fff;font-family:ui-rounded,system-ui,sans-serif;text-align:center}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#fff;font-family:ui-rounded,system-ui,sans-serif;background:linear-gradient(#0d1147,#3b2a86 55%,#0b1a45) fixed}
 [hidden]{display:none!important}
-button,input{font:inherit;border:0;border-radius:99px;padding:12px 20px;margin:4px}
-button{background:#ffb238;color:#232338}
-.console{display:flex;min-height:100vh}
-.side{width:44px;background:#1fc8e3;border-radius:0 28px 28px 0}
-.side+main+.side{background:#ff5d6c;border-radius:28px 0 0 28px}
-main{flex:1;min-width:0;padding:12px}
-.row{display:flex;gap:16px;overflow-x:auto;padding:16px}
-.tile{flex:0 0 180px;background:#3a3a5c;border-radius:14px;padding:16px;font-size:20px}
-.tile b{display:block;font-size:70px}
-canvas{max-width:100%;border-radius:16px;touch-action:none}
+button,input{font:inherit;border:1px solid #6d7cff66;border-radius:99px;padding:10px 18px;background:#14195599;color:#fff}
+header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 20px}
+header{justify-content:space-between}
+.on{border-color:#4cc3ff;box-shadow:0 0 14px #4cc3ff}
+.row{flex-wrap:nowrap;overflow-x:auto}
+.tile{flex:0 0 190px;height:210px;border-radius:18px;border:2px solid #8ea2ff66;font-size:22px;font-weight:800}
+.tile span{display:block;font-size:64px}
+.card{flex:1;min-width:230px;background:#232a7a99;border-radius:20px;padding:16px}
+#signin{text-align:center;padding-top:20vh}
+#screen{text-align:center}
+canvas{max-width:100%;border-radius:18px;touch-action:none}
 </style>
 </head>
 <body>
-<div class="console">
-<div class="side"></div>
-<main>
-  <h1>🐾 Woof Me In</h1>
-  <button onclick="show('library')">🎮 My games</button>
-  <button onclick="show('store')">🛍️ Store</button>
+<section id="signin">
+  <h1>🐾 WOOF ME IN</h1>
+  <input id="name" placeholder="Username" maxlength="16">
+  <button onclick="signIn()">Sign in</button>
+</section>
 
-  <section id="library">
-    <input id="code" placeholder="Type game code">
-    <button onclick="redeem()">Unlock</button>
-    <p id="msg"></p>
-    <div class="row" id="mine"></div>
-  </section>
-  <section id="store" hidden><h2>Everything is free</h2><div class="row" id="shop"></div></section>
-  <section id="play" hidden><h2 id="info"></h2><div id="screen"></div><p>Touch or drag to move your dog</p></section>
-</main>
-<div class="side"></div>
+<div id="app" hidden>
+  <header><h2>🐾 WOOF ME IN</h2><span id="clock"></span></header>
+  <nav id="nav"></nav>
+  <div id="page"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+// name, icon, code, sky, ground, item colour, dodge?
 const games = [
-  {name:"Bone Run", icon:"🦴", code:"BONE-2027", color:0xffffff, items:8, speed:0},
-  {name:"Ball Fetch", icon:"🎾", code:"BALL-7K3P", color:0xccff00, items:1, speed:0},
-  {name:"Cat Dodge", icon:"🐈", code:"CATS-9QZ4", color:0x555555, items:5, speed:.05}
+ ["Skybound Adventures","🏰","SKY-4821",0x8fd3ff,0x59b34a,0xffffff,false],
+ ["Racing Blitz","🏎️","RACE-7310",0x2a1155,0x333344,0xff2244,true],
+ ["Mystery Tycoon","🌙","MYST-5564",0x1b1440,0x443366,0xffcc00,false],
+ ["Pet Paradise","🐶","PETS-2098",0xbfe9ff,0x77cc55,0xff77bb,false],
+ ["Galaxy Quest","🚀","STAR-6643",0x050518,0x222255,0x99ffee,true]
 ];
 const $ = id => document.getElementById(id);
-let owned = [], loop;
-try { owned = JSON.parse(localStorage.woofOwned || "[]"); } catch(e) {}
+let user = "", data, loop, tab = "Home";
 
-function show(id){
-  cancelAnimationFrame(loop);
-  ["library","store","play"].forEach(s => $(s).hidden = s !== id);
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } };
+const write = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+const save = () => write("woof:" + user, data);
+
+function signIn(){
+  user = $("name").value.trim();
+  if(!user) return;
+  data = read("woof:" + user) || {owned:[], best:{}, last:null};
+  write("woofUser", user);
+  $("signin").hidden = true; $("app").hidden = false;
+  go("Home");
 }
-function tiles(){
-  $("shop").innerHTML = games.map((g,i) => `<div class="tile"><b>${g.icon}</b>${g.name}<br><button onclick="getCode(${i})">Get free</button></div>`).join("");
-  $("mine").innerHTML = games.filter(g => owned.includes(g.code)).map(g => `<div class="tile"><b>${g.icon}</b>${g.name}<br><button onclick="start('${g.code}')">Play</button></div>`).join("") || "Get a code from the store to unlock your first game.";
+function signOut(){ write("woofUser", ""); location.reload(); }
+
+function tile(i, action, label){
+  const g = games[i], hex = n => "#" + n.toString(16).padStart(6,"0");
+  return `<button class="tile" style="background:linear-gradient(${hex(g[3])},${hex(g[4])});text-shadow:0 2px 6px #000" onclick="${action}(${i})"><span>${g[1]}</span>${g[0]}<br><small>${label}</small></button>`;
 }
-function getCode(i){ alert("Your code for " + games[i].name + " is: " + games[i].code); }
+const has = i => data.owned.includes(i);
+const gameTiles = () => `<div class="row">${games.map((g,i) => tile(i, has(i) ? "play" : "locked", has(i) ? "▶ Play" : "🔒 Locked")).join("")}</div>`;
+
+function go(t){
+  tab = t; cancelAnimationFrame(loop);
+  $("nav").innerHTML = ["Home","Library","Store","Achievements","Friends","Settings"].map(n => `<button class="${n===t?"on":""}" onclick="go('${n}')">${n}</button>`).join("");
+  const awards = [["First game unlocked", data.owned.length>0], ["Own all 5 games", data.owned.length===5], ["Played a game", data.last!==null], ["Scored 10 points", Object.values(data.best).some(s => s>=10)]];
+  const done = awards.filter(a => a[1]).length;
+  const pages = {
+    Home: `<div class="row"><div class="card">🐶 <b id="who"></b><br>🟢 Online</div></div>${gameTiles()}
+      <div class="row"><div class="card">🛍️ <b>Woof Me In Store</b><p>Get game codes free!</p><button onclick="go('Store')">Open Store</button></div>
+      <div class="card">▶ <b>Continue playing</b><p>${data.last===null ? "Nothing yet" : games[data.last][0]}</p>${data.last===null ? "" : `<button onclick="play(${data.last})">Play</button>`}</div>
+      <div class="card">🏆 <b>Achievements</b><h2>${done} / ${awards.length}</h2></div></div>`,
+    Library: `<div class="row"><input id="code" placeholder="Type game code"><button onclick="redeem()">Unlock</button></div>${gameTiles()}`,
+    Store: `<div class="row">${games.map((g,i) => tile(i,"getCode","Get free code")).join("")}</div>`,
+    Achievements: `<div class="card">${awards.map(a => `<p>${a[1]?"🏆":"🔒"} ${a[0]}</p>`).join("")}</div>`,
+    Friends: `<div class="card">Friends are coming soon.</div>`,
+    Settings: `<div class="card"><p>Your data is saved on this device.</p><button onclick="signOut()">Sign out</button></div>`
+  };
+  $("page").innerHTML = pages[t];
+  if(t === "Home") $("who").textContent = user;
+}
+function getCode(i){ alert(games[i][0] + " code: " + games[i][2]); }
+function locked(){ go("Store"); }
 function redeem(){
-  const c = $("code").value.trim().toUpperCase();
-  const g = games.find(g => g.code === c);
-  if(g && !owned.includes(c)) owned.push(c);
-  try { localStorage.woofOwned = JSON.stringify(owned); } catch(e) {}
-  $("msg").textContent = g ? g.name + " unlocked!" : "That code didn't work.";
-  tiles();
+  const i = games.findIndex(g => g[2] === $("code").value.trim().toUpperCase());
+  if(i < 0) return alert("That code didn't work.");
+  if(!has(i)) data.owned.push(i);
+  save(); go("Library");
 }
 
-function start(code){
-  const game = games.find(g => g.code === code);
-  show("play");
-  const w = Math.min(innerWidth - 120, 700), h = w * .65;
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x87ceeb);
+function play(i){
+  const [name,,,sky,floor,colour,dodge] = games[i];
+  cancelAnimationFrame(loop);
+  data.last = i; save();
+  $("page").innerHTML = `<div id="screen"><h2 id="info"></h2><p>Touch or drag to move your dog</p></div>`;
+  const w = Math.min(innerWidth - 30, 750), h = w*.6;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(sky);
   const cam = new THREE.PerspectiveCamera(55, w/h, .1, 100);
   cam.position.set(0,11,12); cam.lookAt(0,0,0);
-  const view = new THREE.WebGLRenderer({antialias:true});
-  view.setSize(w,h);
-  $("screen").innerHTML = ""; $("screen").appendChild(view.domElement);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x446622, 1.1));
-
-  const box = (x,y,z,c) => new THREE.Mesh(new THREE.BoxGeometry(x,y,z), new THREE.MeshLambertMaterial({color:c}));
-  const ground = box(18,.2,14,0x59b34a); scene.add(ground);
-
-  const dog = new THREE.Group();
-  const part = (x,y,z,px,py,pz,c=0xb5713a) => { const m = box(x,y,z,c); m.position.set(px,py,pz); dog.add(m); };
-  part(.8,.7,1.4, 0,.8,0);          // body
-  part(.8,.8,.7, 0,1.5,.8);         // head
-  part(.4,.3,.3, 0,1.35,1.25);      // nose
-  part(.2,.5,.2, -.4,1.9,.7,0x5a3418); part(.2,.5,.2, .4,1.9,.7,0x5a3418); // ears
-  [[-.3,.5],[.3,.5],[-.3,-.5],[.3,-.5]].forEach(p => part(.22,.5,.22, p[0],.3,p[1]));
-  part(.18,.18,.6, 0,1.2,-.9);      // tail
-  scene.add(dog);
-
-  const spot = o => o.position.set(Math.random()*16-8, .5, Math.random()*12-6);
-  const items = [];
-  for(let i=0;i<game.items;i++){
-    const o = game.speed ? box(.8,.8,1,game.color) : game.items === 1
-      ? new THREE.Mesh(new THREE.SphereGeometry(.5,16,16), new THREE.MeshLambertMaterial({color:game.color}))
-      : box(1,.25,.25,game.color);
-    spot(o); if(game.speed) o.position.z = -6;
-    o.dir = Math.random()*6; scene.add(o); items.push(o);
-  }
-
-  const target = new THREE.Vector3(), ray = new THREE.Raycaster();
-  const point = e => {
-    const r = view.domElement.getBoundingClientRect();
-    ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1, y:-(e.clientY-r.top)/r.height*2+1}, cam);
-    const hit = ray.intersectObject(ground)[0];
-    if(hit) target.set(hit.point.x, 0, hit.point.z);
+  const view = new THREE.WebGLRenderer({antialias:true}); view.setSize(w,h);
+  $("screen").appendChild(view.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x444466, 1.1));
+  const box = (x,y,z,c,px=0,py=0,pz=0,parent=scene) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x,y,z), new THREE.MeshLambertMaterial({color:c}));
+    m.position.set(px,py,pz); parent.add(m); return m;
   };
-  view.domElement.onpointerdown = view.domElement.onpointermove = point;
-
-  let score = 0, began = Date.now();
-  function frame(){
-    const time = Math.floor((Date.now()-began)/1000);
+  const ground = box(18,.2,14,floor);
+  const dog = new THREE.Group(); scene.add(dog);
+  box(.8,.7,1.4,0xb5713a,0,.8,0,dog); box(.8,.8,.7,0xb5713a,0,1.5,.8,dog); box(.4,.3,.3,0x222222,0,1.35,1.25,dog);
+  [-.4,.4].forEach(x => box(.2,.5,.2,0x5a3418,x,1.9,.7,dog));
+  [[-.3,.5],[.3,.5],[-.3,-.5],[.3,-.5]].forEach(p => box(.22,.5,.22,0xb5713a,p[0],.3,p[1],dog));
+  const rx = () => Math.random()*16-8;
+  const items = Array.from({length: dodge?6:5}, () => box(.8,.8,.8,colour,rx(),.6, dodge ? -7-Math.random()*10 : Math.random()*12-6));
+  const target = new THREE.Vector3(0,0,3), ray = new THREE.Raycaster();
+  view.domElement.onpointerdown = view.domElement.onpointermove = e => {
+    const r = view.domElement.getBoundingClientRect();
+    ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1, y:1-(e.clientY-r.top)/r.height*2}, cam);
+    const hit = ray.intersectObject(ground)[0];
+    if(hit) target.set(hit.point.x,0,hit.point.z);
+  };
+  let score = 0; const began = Date.now();
+  (function frame(){
+    const left = 30 - Math.floor((Date.now()-began)/1000);
     const move = target.clone().sub(dog.position);
-    if(move.length() > .15){
-      dog.rotation.y = Math.atan2(move.x, move.z);
-      dog.position.add(move.clampLength(0,.13));
-    }
-    let caught = false;
+    if(move.length() > .15){ dog.rotation.y = Math.atan2(move.x,move.z); dog.position.add(move.clampLength(0,.14)); }
+    let crash = false;
     items.forEach(o => {
-      if(game.speed){
-        o.position.x += Math.sin(o.dir)*game.speed; o.position.z += Math.cos(o.dir)*game.speed;
-        if(Math.abs(o.position.x) > 8.5 || Math.abs(o.position.z) > 6.5) o.dir += Math.PI;
-      }
+      o.rotation.y += .03;
+      if(dodge){ o.position.z += .1; if(o.position.z > 7){ o.position.set(rx(),.6,-7); score++; } }
       if(Math.hypot(o.position.x-dog.position.x, o.position.z-dog.position.z) < .9){
-        if(game.speed) caught = true; else { score++; spot(o); }
+        if(dodge) crash = true;
+        else { score++; o.position.set(rx(),.6,Math.random()*12-6); }
       }
     });
-    const over = game.speed ? caught : time >= 30;
-    $("info").textContent = game.speed ? `${game.name}: ${time} seconds` : `${game.name}: ${score} points, ${Math.max(0,30-time)}s left`;
     view.render(scene,cam);
-    if(over) $("info").textContent += " - Game over!";
+    const over = crash || left <= 0;
+    $("info").textContent = `${name}: ${score} points, ${Math.max(0,left)}s` + (over ? " - Game over!" : "");
+    if(over){ data.best[i] = Math.max(score, data.best[i] || 0); save(); }
     else loop = requestAnimationFrame(frame);
-  }
-  frame();
+  })();
 }
-tiles();
+
+setInterval(() => $("clock").textContent = new Date().toLocaleString([], {weekday:"short", hour:"2-digit", minute:"2-digit"}), 1000);
+const last = read("woofUser");
+if(last){ $("name").value = last; signIn(); }
 </script>
 </body>
 </html>
