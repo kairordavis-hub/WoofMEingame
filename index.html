@@ -241,3 +241,71 @@ function city(){
  raf=requestAnimationFrame(frame)}
 if(user)go("Home");
 </script></html>
+<style>
+#game{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad{pointer-events:none}.pad button{pointer-events:auto}#jump{margin-left:auto}
+#stick{position:fixed;left:calc(24px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));pointer-events:none;z-index:2}
+@media(hover:hover) and (pointer:fine){#stick{display:none}}
+button:focus-visible{outline:4px solid #ff9a3c;outline-offset:2px}
+#dock{flex-wrap:wrap;justify-content:center;max-width:100%}
+@media(hover:none){.slots .tile span{display:block;top:auto;bottom:8px;background:#0b0f3ae6;color:#fff;font-size:14px;padding:4px 12px}}
+@media(max-width:600px){.w{padding:0 12px}.slots{display:grid;grid-template-columns:1fr 1fr;overflow:visible;min-height:0;padding:16px 0}.slots>*{width:100%;height:auto;aspect-ratio:1}.slot{display:none}}
+@media(min-width:1700px){.w{max-width:1700px}.slots>*{flex-basis:320px;height:320px}button,.card{font-size:20px}}
+@media(max-height:500px){.slots{min-height:0;padding:44px 8px 16px}.slots>*{flex-basis:170px;height:170px}#talk{padding:8px 20px}#line{font-size:18px;margin:2px 0 6px}#map,#game #map{width:96px;height:96px}#turbo{top:auto;bottom:130px}}
+</style>
+<script>
+(()=>{
+/* Roblox-style thumbstick: appears where your thumb lands */
+let finger=null,sx=0,sy=0;
+const stickEl=()=>$("stick");
+addEventListener("pointerdown",e=>{
+  if(finger!==null||e.pointerType!="touch"||!e.target.closest("#view")||e.clientX>innerWidth*.6)return;
+  finger=e.pointerId;sx=e.clientX;sy=e.clientY;
+  const s=stickEl();s.style.left=sx-55+"px";s.style.top=sy-55+"px";s.style.bottom="auto";
+});
+addEventListener("pointermove",e=>{
+  if(e.pointerId!==finger||!stickEl())return;
+  const dx=e.clientX-sx,dy=e.clientY-sy,l=Math.max(45,Math.hypot(dx,dy));
+  jx=dx/l;jy=dy/l;$("knob").style.transform=`translate(${jx*32}px,${jy*32}px)`;
+});
+const lift=e=>{
+  if(e.pointerId!==finger)return;
+  finger=null;jx=jy=0;
+  const s=stickEl();if(s){s.style.left=s.style.top=s.style.bottom="";$("knob").style.transform=""}
+};
+addEventListener("pointerup",lift);addEventListener("pointercancel",lift);
+
+/* WASD works with Caps Lock or Shift; E gets in and out of cars */
+addEventListener("keydown",e=>{
+  if(e.target.tagName=="INPUT"||e.key.length!=1)return;
+  const k=e.key.toLowerCase();keys[k]=1;
+  if(k=="e"&&$("map")&&!e.repeat)jump=true;
+});
+addEventListener("keyup",e=>{if(e.key.length==1)keys[e.key.toLowerCase()]=0});
+
+/* Pup City: replay the story instead of breaking after you finish it */
+const oldPlay=play;
+play=i=>{
+  if(i==10&&D.city&&D.city.job>=jobs.length){D.city.job=0;D.city.seen=-1}
+  oldPlay(i);
+};
+
+/* Controller: D-pad picks, A presses, B goes home, Start pauses */
+let prev=[];
+(function loop(){
+  requestAnimationFrame(loop);
+  let p;try{p=[...navigator.getGamepads()].find(Boolean)}catch(e){}
+  if(!p)return;
+  const now=p.buttons.map(b=>b.pressed),hit=i=>now[i]&&!prev[i],game=$("game");
+  if(game&&hit(9))game.querySelector(".top button").click();
+  if(!game||paused||($("end")&&$("end").innerHTML)){
+    const list=[...(game||document).querySelectorAll("button")].filter(b=>b.getClientRects().length);
+    const at=list.indexOf(document.activeElement),step=hit(15)||hit(13)?1:hit(14)||hit(12)?-1:0;
+    if(step&&list.length)list[at<0?0:(at+step+list.length)%list.length].focus();
+    if(hit(0)&&at>=0)list[at].click();
+    if(hit(1))go("Home");
+  }
+  prev=now;
+})();
+})();
+</script>
