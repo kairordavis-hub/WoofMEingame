@@ -5,127 +5,141 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Woof Me In</title>
 <style>
-:root { --bg: #1d1b3a; --card: #2e2b5c; --text: #fff; --accent: #ffb238; }
-:root.light { --bg: #eef0ff; --card: #fff; --text: #1d1b3a; }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: ui-rounded, system-ui, sans-serif; }
-[hidden] { display: none !important; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; }
-main { padding: 0 24px 24px; }
-button { font: inherit; border: 0; border-radius: 99px; padding: 10px 18px; background: var(--accent); color: #1d1b3a; cursor: pointer; }
-button:focus-visible { outline: 3px solid var(--text); }
-#boot { position: fixed; inset: 0; z-index: 2; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-#boot h1 { animation: pop 1s ease-out; }
-.bar { width: 200px; height: 8px; background: #333; border-radius: 9px; overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--accent); animation: load 2.5s forwards; }
-@keyframes pop { from { transform: scale(.5); opacity: 0; } }
-@keyframes load { from { width: 0; } to { width: 100%; } }
-#tiles { display: flex; gap: 20px; overflow-x: auto; padding: 16px 4px; }
-.tile { flex: 0 0 200px; height: 200px; border-radius: 24px; background: var(--card); color: var(--text); font-size: 20px; transition: transform .2s; }
-.tile:hover, .tile:focus-visible { transform: scale(1.06); outline: 4px solid var(--accent); }
-.tile span { display: block; font-size: 64px; }
-#bone { font-size: 64px; position: relative; }
+body{margin:0;background:#232338;color:#fff;font-family:ui-rounded,system-ui,sans-serif;text-align:center}
+[hidden]{display:none!important}
+button,input{font:inherit;border:0;border-radius:99px;padding:12px 20px;margin:4px}
+button{background:#ffb238;color:#232338}
+.console{display:flex;min-height:100vh}
+.side{width:44px;background:#1fc8e3;border-radius:0 28px 28px 0}
+.side+main+.side{background:#ff5d6c;border-radius:28px 0 0 28px}
+main{flex:1;min-width:0;padding:12px}
+.row{display:flex;gap:16px;overflow-x:auto;padding:16px}
+.tile{flex:0 0 180px;background:#3a3a5c;border-radius:14px;padding:16px;font-size:20px}
+.tile b{display:block;font-size:70px}
+canvas{max-width:100%;border-radius:16px;touch-action:none}
 </style>
 </head>
 <body>
-<div id="boot">
+<div class="console">
+<div class="side"></div>
+<main>
   <h1>🐾 Woof Me In</h1>
-  <div class="bar"><i></i></div>
-  <button id="skip">Skip</button>
+  <button onclick="show('library')">🎮 My games</button>
+  <button onclick="show('store')">🛍️ Store</button>
+
+  <section id="library">
+    <input id="code" placeholder="Type game code">
+    <button onclick="redeem()">Unlock</button>
+    <p id="msg"></p>
+    <div class="row" id="mine"></div>
+  </section>
+  <section id="store" hidden><h2>Everything is free</h2><div class="row" id="shop"></div></section>
+  <section id="play" hidden><h2 id="info"></h2><div id="screen"></div><p>Touch or drag to move your dog</p></section>
+</main>
+<div class="side"></div>
 </div>
 
-<header>
-  <strong>🐶 Player</strong>
-  <span><span id="clock"></span> <button id="theme">Light / dark</button></span>
-</header>
-
-<main id="home">
-  <h2>Your games</h2>
-  <div id="tiles"></div>
-</main>
-
-<main id="game" hidden>
-  <button id="back">Back to home</button>
-  <h2 id="title"></h2>
-  <p id="about"></p>
-  <div id="play"></div>
-</main>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-// Add new games to this list
 const games = [
-  { name: "Bone Catch", icon: "🦴", about: "Tap the bone as many times as you can in 15 seconds.", start: boneCatch },
-  { name: "Dog Park", icon: "🌳", about: "Coming soon." }
+  {name:"Bone Run", icon:"🦴", code:"BONE-2027", color:0xffffff, items:8, speed:0},
+  {name:"Ball Fetch", icon:"🎾", code:"BALL-7K3P", color:0xccff00, items:1, speed:0},
+  {name:"Cat Dodge", icon:"🐈", code:"CATS-9QZ4", color:0x555555, items:5, speed:.05}
 ];
-
 const $ = id => document.getElementById(id);
-let timer;
+let owned = [], loop;
+try { owned = JSON.parse(localStorage.woofOwned || "[]"); } catch(e) {}
 
-// Startup screen
-const endBoot = () => $("boot").hidden = true;
-$("skip").onclick = endBoot;
-setTimeout(endBoot, 2800);
+function show(id){
+  cancelAnimationFrame(loop);
+  ["library","store","play"].forEach(s => $(s).hidden = s !== id);
+}
+function tiles(){
+  $("shop").innerHTML = games.map((g,i) => `<div class="tile"><b>${g.icon}</b>${g.name}<br><button onclick="getCode(${i})">Get free</button></div>`).join("");
+  $("mine").innerHTML = games.filter(g => owned.includes(g.code)).map(g => `<div class="tile"><b>${g.icon}</b>${g.name}<br><button onclick="start('${g.code}')">Play</button></div>`).join("") || "Get a code from the store to unlock your first game.";
+}
+function getCode(i){ alert("Your code for " + games[i].name + " is: " + games[i].code); }
+function redeem(){
+  const c = $("code").value.trim().toUpperCase();
+  const g = games.find(g => g.code === c);
+  if(g && !owned.includes(c)) owned.push(c);
+  try { localStorage.woofOwned = JSON.stringify(owned); } catch(e) {}
+  $("msg").textContent = g ? g.name + " unlocked!" : "That code didn't work.";
+  tiles();
+}
 
-// Clock
-const tick = () => $("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-tick();
-setInterval(tick, 1000);
+function start(code){
+  const game = games.find(g => g.code === code);
+  show("play");
+  const w = Math.min(innerWidth - 120, 700), h = w * .65;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+  const cam = new THREE.PerspectiveCamera(55, w/h, .1, 100);
+  cam.position.set(0,11,12); cam.lookAt(0,0,0);
+  const view = new THREE.WebGLRenderer({antialias:true});
+  view.setSize(w,h);
+  $("screen").innerHTML = ""; $("screen").appendChild(view.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x446622, 1.1));
 
-// Light and dark mode (saved)
-try { if (localStorage.theme === "light") document.documentElement.classList.add("light"); } catch (e) {}
-$("theme").onclick = () => {
-  const light = document.documentElement.classList.toggle("light");
-  try { localStorage.theme = light ? "light" : "dark"; } catch (e) {}
-};
+  const box = (x,y,z,c) => new THREE.Mesh(new THREE.BoxGeometry(x,y,z), new THREE.MeshLambertMaterial({color:c}));
+  const ground = box(18,.2,14,0x59b34a); scene.add(ground);
 
-// Game tiles
-games.forEach(game => {
-  const tile = document.createElement("button");
-  tile.className = "tile";
-  tile.innerHTML = `<span>${game.icon}</span>${game.name}`;
-  tile.onclick = () => openGame(game);
-  $("tiles").appendChild(tile);
-});
+  const dog = new THREE.Group();
+  const part = (x,y,z,px,py,pz,c=0xb5713a) => { const m = box(x,y,z,c); m.position.set(px,py,pz); dog.add(m); };
+  part(.8,.7,1.4, 0,.8,0);          // body
+  part(.8,.8,.7, 0,1.5,.8);         // head
+  part(.4,.3,.3, 0,1.35,1.25);      // nose
+  part(.2,.5,.2, -.4,1.9,.7,0x5a3418); part(.2,.5,.2, .4,1.9,.7,0x5a3418); // ears
+  [[-.3,.5],[.3,.5],[-.3,-.5],[.3,-.5]].forEach(p => part(.22,.5,.22, p[0],.3,p[1]));
+  part(.18,.18,.6, 0,1.2,-.9);      // tail
+  scene.add(dog);
 
-function openGame(game) {
-  $("home").hidden = true;
-  $("game").hidden = false;
-  $("title").textContent = game.name;
-  $("about").textContent = game.about;
-  $("play").innerHTML = "";
-  if (game.start) {
-    const button = document.createElement("button");
-    button.textContent = "Play";
-    button.onclick = game.start;
-    $("play").appendChild(button);
+  const spot = o => o.position.set(Math.random()*16-8, .5, Math.random()*12-6);
+  const items = [];
+  for(let i=0;i<game.items;i++){
+    const o = game.speed ? box(.8,.8,1,game.color) : game.items === 1
+      ? new THREE.Mesh(new THREE.SphereGeometry(.5,16,16), new THREE.MeshLambertMaterial({color:game.color}))
+      : box(1,.25,.25,game.color);
+    spot(o); if(game.speed) o.position.z = -6;
+    o.dir = Math.random()*6; scene.add(o); items.push(o);
   }
-}
 
-$("back").onclick = () => {
-  clearInterval(timer);
-  $("game").hidden = true;
-  $("home").hidden = false;
-};
-
-function boneCatch() {
-  let score = 0, time = 15;
-  $("play").innerHTML = `<p id="info">Time 15, score 0</p><button id="bone">🦴</button>`;
-  const show = () => $("info").textContent = `Time ${time}, score ${score}`;
-  $("bone").onclick = () => {
-    score++;
-    $("bone").style.left = Math.random() * 70 + "%";
-    show();
+  const target = new THREE.Vector3(), ray = new THREE.Raycaster();
+  const point = e => {
+    const r = view.domElement.getBoundingClientRect();
+    ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1, y:-(e.clientY-r.top)/r.height*2+1}, cam);
+    const hit = ray.intersectObject(ground)[0];
+    if(hit) target.set(hit.point.x, 0, hit.point.z);
   };
-  clearInterval(timer);
-  timer = setInterval(() => {
-    time--;
-    show();
-    if (time === 0) {
-      clearInterval(timer);
-      $("bone").remove();
+  view.domElement.onpointerdown = view.domElement.onpointermove = point;
+
+  let score = 0, began = Date.now();
+  function frame(){
+    const time = Math.floor((Date.now()-began)/1000);
+    const move = target.clone().sub(dog.position);
+    if(move.length() > .15){
+      dog.rotation.y = Math.atan2(move.x, move.z);
+      dog.position.add(move.clampLength(0,.13));
     }
-  }, 1000);
+    let caught = false;
+    items.forEach(o => {
+      if(game.speed){
+        o.position.x += Math.sin(o.dir)*game.speed; o.position.z += Math.cos(o.dir)*game.speed;
+        if(Math.abs(o.position.x) > 8.5 || Math.abs(o.position.z) > 6.5) o.dir += Math.PI;
+      }
+      if(Math.hypot(o.position.x-dog.position.x, o.position.z-dog.position.z) < .9){
+        if(game.speed) caught = true; else { score++; spot(o); }
+      }
+    });
+    const over = game.speed ? caught : time >= 30;
+    $("info").textContent = game.speed ? `${game.name}: ${time} seconds` : `${game.name}: ${score} points, ${Math.max(0,30-time)}s left`;
+    view.render(scene,cam);
+    if(over) $("info").textContent += " - Game over!";
+    else loop = requestAnimationFrame(frame);
+  }
+  frame();
 }
+tiles();
 </script>
 </body>
 </html>
