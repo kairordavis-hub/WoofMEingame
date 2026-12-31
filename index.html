@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woof Me In</title>
+<style>
+:root { --bg: #1d1b3a; --card: #2e2b5c; --text: #fff; --accent: #ffb238; }
+:root.light { --bg: #eef0ff; --card: #fff; --text: #1d1b3a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: ui-rounded, system-ui, sans-serif; }
+[hidden] { display: none !important; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; }
+main { padding: 0 24px 24px; }
+button { font: inherit; border: 0; border-radius: 99px; padding: 10px 18px; background: var(--accent); color: #1d1b3a; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--text); }
+#boot { position: fixed; inset: 0; z-index: 2; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+#boot h1 { animation: pop 1s ease-out; }
+.bar { width: 200px; height: 8px; background: #333; border-radius: 9px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); animation: load 2.5s forwards; }
+@keyframes pop { from { transform: scale(.5); opacity: 0; } }
+@keyframes load { from { width: 0; } to { width: 100%; } }
+#tiles { display: flex; gap: 20px; overflow-x: auto; padding: 16px 4px; }
+.tile { flex: 0 0 200px; height: 200px; border-radius: 24px; background: var(--card); color: var(--text); font-size: 20px; transition: transform .2s; }
+.tile:hover, .tile:focus-visible { transform: scale(1.06); outline: 4px solid var(--accent); }
+.tile span { display: block; font-size: 64px; }
+#bone { font-size: 64px; position: relative; }
+</style>
+</head>
+<body>
+<div id="boot">
+  <h1>🐾 Woof Me In</h1>
+  <div class="bar"><i></i></div>
+  <button id="skip">Skip</button>
+</div>
+
+<header>
+  <strong>🐶 Player</strong>
+  <span><span id="clock"></span> <button id="theme">Light / dark</button></span>
+</header>
+
+<main id="home">
+  <h2>Your games</h2>
+  <div id="tiles"></div>
+</main>
+
+<main id="game" hidden>
+  <button id="back">Back to home</button>
+  <h2 id="title"></h2>
+  <p id="about"></p>
+  <div id="play"></div>
+</main>
+
+<script>
+// Add new games to this list
+const games = [
+  { name: "Bone Catch", icon: "🦴", about: "Tap the bone as many times as you can in 15 seconds.", start: boneCatch },
+  { name: "Dog Park", icon: "🌳", about: "Coming soon." }
+];
+
+const $ = id => document.getElementById(id);
+let timer;
+
+// Startup screen
+const endBoot = () => $("boot").hidden = true;
+$("skip").onclick = endBoot;
+setTimeout(endBoot, 2800);
+
+// Clock
+const tick = () => $("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+tick();
+setInterval(tick, 1000);
+
+// Light and dark mode (saved)
+try { if (localStorage.theme === "light") document.documentElement.classList.add("light"); } catch (e) {}
+$("theme").onclick = () => {
+  const light = document.documentElement.classList.toggle("light");
+  try { localStorage.theme = light ? "light" : "dark"; } catch (e) {}
+};
+
+// Game tiles
+games.forEach(game => {
+  const tile = document.createElement("button");
+  tile.className = "tile";
+  tile.innerHTML = `<span>${game.icon}</span>${game.name}`;
+  tile.onclick = () => openGame(game);
+  $("tiles").appendChild(tile);
+});
+
+function openGame(game) {
+  $("home").hidden = true;
+  $("game").hidden = false;
+  $("title").textContent = game.name;
+  $("about").textContent = game.about;
+  $("play").innerHTML = "";
+  if (game.start) {
+    const button = document.createElement("button");
+    button.textContent = "Play";
+    button.onclick = game.start;
+    $("play").appendChild(button);
+  }
+}
+
+$("back").onclick = () => {
+  clearInterval(timer);
+  $("game").hidden = true;
+  $("home").hidden = false;
+};
+
+function boneCatch() {
+  let score = 0, time = 15;
+  $("play").innerHTML = `<p id="info">Time 15, score 0</p><button id="bone">🦴</button>`;
+  const show = () => $("info").textContent = `Time ${time}, score ${score}`;
+  $("bone").onclick = () => {
+    score++;
+    $("bone").style.left = Math.random() * 70 + "%";
+    show();
+  };
+  clearInterval(timer);
+  timer = setInterval(() => {
+    time--;
+    show();
+    if (time === 0) {
+      clearInterval(timer);
+      $("bone").remove();
+    }
+  }, 1000);
+}
+</script>
+</body>
+</html>
