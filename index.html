@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Woof Me In</title>
 <meta name="claude:search" content="Woof Me In is a puppy game hub with five small 3D games and a live puppy plaza you can run around in. It has a blue night-sky console look.">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Alfa+Slab+One&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}*{box-sizing:border-box}
 body{margin:0;min-height:100vh;color:#fff;font-family:Fredoka,system-ui,sans-serif;background:radial-gradient(ellipse at 50% 0,#3b3fb0,#111752 45%,#070b2c) #070b2c;padding-bottom:110px}
@@ -43,6 +43,9 @@ body{background:linear-gradient(135deg,#f7f8fd,#e6e9f7) fixed}header{border-bott
 #toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:9;background:#1b2050;color:#fff;border-radius:99px;padding:12px 24px;box-shadow:0 8px 24px #0006}#toast:empty{display:none}
 body.dark{color-scheme:dark;background:#2b2b31;color:#fff}.dark button,.dark input,.dark .card,.dark #dock,.dark .slot{background:#3a3a42;color:#fff;border-color:#55555f}.dark header h1,.dark #dock small,.dark .slots .tile span{color:#5fdcff}
 #game{position:fixed;inset:0;z-index:15;background:#000;color:#fff}#game canvas{width:100vw;height:100vh;height:100dvh;border:0;border-radius:0}#view{position:absolute;inset:0}#info{top:calc(12px + env(safe-area-inset-top));font-size:20px}.top{position:absolute;right:10px;top:calc(62px + env(safe-area-inset-top))}.pad{position:absolute;left:20px;right:20px;bottom:calc(16px + env(safe-area-inset-bottom))}#game button{background:#0b0f3acc;color:#fff}#end{position:absolute;top:30%;left:50%;transform:translateX(-50%);text-align:center;width:min(360px,90%)}#end .card{background:#17206e;color:#fff}#toast{pointer-events:none}
+#map{position:absolute;left:10px;top:calc(64px + env(safe-area-inset-top));width:132px;height:132px;border-radius:14px!important}#game #map{width:132px;height:132px}#turbo{position:absolute;right:10px;top:calc(118px + env(safe-area-inset-top))}#info{right:10px;left:10px;width:max-content;max-width:calc(100% - 20px)}
+#game{font-family:'Barlow Condensed',Fredoka,sans-serif}#talk{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;z-index:3;background:#120a14;border-top:4px solid #ff9a3c;padding:16px max(20px,calc(50% - 340px)) calc(20px + env(safe-area-inset-bottom))}#whom{font:24px 'Alfa Slab One',serif;color:#ff9a3c}#line{font-size:24px;margin:6px 0 12px}
+#title{position:absolute;top:22%;left:0;right:0;text-align:center;pointer-events:none;z-index:2}#title div{font:44px 'Alfa Slab One',serif;text-shadow:3px 4px 0 #b83b5e;animation:boot 4s forwards}#title small{display:block;font:600 22px 'Barlow Condensed',sans-serif}
 </style><div id="boot"><b>🐾</b>Woof Me In</div><div id="toast" role="status"></div><div id="hero"></div>
 <section id="signin"><h1>🐾 Woof Me In</h1><p>Pick a username and jump into the plaza.</p><input id="name" placeholder="Username" maxlength="16"> <button onclick="signIn()">Sign in</button></section>
 <div id="app" class="w" hidden><header><div><button class="av" aria-label="Settings" onclick="go('Settings')"></button><h1>Woof Me In</h1></div><div><span id="clock"></span></div></header><nav id="nav" hidden></nav><main id="page"></main><div id="dock"></div></div>
@@ -61,12 +64,12 @@ function go(t){
  cancelAnimationFrame(raf);
  $("nav").innerHTML=Object.entries(tabs).map(([n,e])=>`<button class="${n==t?"on":""}" onclick="go('${n}')">${e} ${n}</button>`).join("");
  $("dock").innerHTML=Object.entries(tabs).map(([n,e])=>`<button aria-label="${n}" class="${n==t?"on":""}" onclick="go('${n}')">${e}<small>${n}</small></button>`).join("");
- const o=D.owned,A=[["First game",o.length>0],["Full library",o.length==10],["First play",D.last!==null],["Score 10",Object.values(D.best).some(s=>s>=10)],["Score 25",Object.values(D.best).some(s=>s>=25)],["Play them all",Object.keys(D.best).length==10]],L=D.last;
+ const o=D.owned,A=[["First game",o.length>0],["Full library",o.length==11],["First play",D.last!==null],["Score 10",Object.values(D.best).some(s=>s>=10)],["Score 25",Object.values(D.best).some(s=>s>=25)],["Play them all",Object.keys(D.best).length==11]],L=D.last;
  const P={
- Home:`<span id="who" hidden></span><div class="slots">${o.map(i=>tile(i,"play",0,names[i])).join("")}${`<button class="slot" aria-label="Empty slot, open the store" onclick="go('Store')">+</button>`.repeat(Math.max(0,10-o.length))}</div>`,
+ Home:`<span id="who" hidden></span><div class="slots">${o.map(i=>tile(i,"play",0,names[i])).join("")}${`<button class="slot" aria-label="Empty slot, open the store" onclick="go('Store')">+</button>`.repeat(Math.max(0,11-o.length))}</div>`,
  Library:`<h2>My games</h2><div class="row">${o.map(i=>tile(i,"play",0,"▶ Play")).join("")||"No games yet. Get one in the Store."}</div>`,
- Store:`<h2>Free games</h2><div class="row">${shelf([2,3])}</div><div id="offer"></div>`,
- Codes:`<div class="card" id="codes"><h2>Codes</h2><p>Type a code to add its game. One code adds one game.</p><input id="code" aria-label="Game code" placeholder="ABCD-1234" maxlength="12" autocomplete="off"><button onclick="useCode()">Add game</button><p id="msg" role="status"></p><details><summary>Show all codes</summary><p>${paid.map(i=>"<b>"+codes[i]+"</b> "+names[i]).join("<br>")}</p></details></div>`,
+ Store:`<h2>Free games</h2><div class="row">${shelf([10,2,3])}</div><div id="offer"></div>`,
+ Codes:`<div class="card" id="codes"><h2>Codes</h2><p>Type a code to add its game. One code adds one game.</p><input id="code" aria-label="Game code" placeholder="ABCD-1234" maxlength="12" autocomplete="off"><button onclick="useCode()">Add game</button><p id="msg" role="status"></p></div>`,
  Friends:`<h2>Friends</h2><div class="card">Online friends are coming soon. For now, Biscuit, Luna and Max (computer pups) hang out in the plaza.<p><button onclick="go('Home')">Visit the plaza</button></p></div>`,
  Plaza:`<h2>Puppy Plaza</h2>${stage()}`,
  Trophies:`<h2>Achievements ${A.filter(a=>a[1]).length} / 6</h2><div class="card">${A.map(a=>(a[1]?"✅ ":"🔒 ")+a[0]).join("<br>")}</div>`,
@@ -80,7 +83,7 @@ function offer(i){const has=D.owned.includes(i);$("offer").innerHTML=`<div class
 function get(i){if(!D.owned.includes(i))D.owned.push(i);save();go("Home")}
 function useCode(){const i=codes.indexOf($("code").value.trim().toUpperCase()),m=$("msg");if(!paid.includes(i)){m.textContent="That code doesn't work. Check it and try again.";return}if(D.owned.includes(i)){m.textContent="You already added "+names[i]+".";return}D.owned.push(i);save();toast("🎉 "+names[i]+" unlocked");beep(880);m.textContent=names[i]+" is on your home screen."+(saved()?"":" This browser blocked saving, so it will be gone when you close the page.")}
 const saved=()=>{const d=read("woof2:"+user);return !!d&&d.owned.length==D.owned.length};
-function play(i){if(!D.owned.includes(i))return;cancelAnimationFrame(raf);D.last=i;save();$("page").innerHTML=stage();world(i);toast(how[i])}
+function play(i){if(!D.owned.includes(i))return;cancelAnimationFrame(raf);D.last=i;save();$("page").innerHTML=stage();i==10?city():world(i);toast(how[i])}
 function world(g){
  jx=jy=0;jump=false;paused=false;
  if(!R){R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true}
@@ -100,7 +103,7 @@ function world(g){
  else box(road?12:22,.4,road?80:18,ground,0,-.2,road?-20:0);
  const scenery=[];for(let i=0;i<24;i++){const side=i%2?1:-1,o=box(1,1+Math.random()*4,1,[0x3fae6b,0x5560c0,0x8a5ac0][i%3],side*(road?8+Math.random()*4:13+Math.random()*4),.5,road?8-i*2:-12+i);scenery.push(o)}
  if([4,6,8].includes(g)||g<0)for(let i=0;i<90;i++)box(.1,.1,.1,0xffffff,rnd(30),3+Math.random()*12,-14-Math.random()*20);
- const me=pup(fur[D.fur]),bots=g<0?[0xf2e6d0,0x444450,0xff7bbd].map(c=>{const b=pup(c);b.position.set(rnd(8),0,rnd(5));b.to=b.position.clone();return b}):[];
+const me=pup(fur[D.fur]),bots=g<0?[0xf2e6d0,0x444450,0xff7bbd].map(c=>{const b=pup(c);b.position.set(rnd(8),0,rnd(5));b.to=b.position.clone();return b}):[];
  const spot=o=>{if(road)o.position.set(rnd(5),.7,-20-Math.random()*28);else if(type=="jump"){const a=isles[1+Math.random()*5|0];o.position.set(a[0]+rnd(1),.8,a[1]+rnd(1))}else o.position.set(rnd(9),.6,rnd(7))};
  const goal=g<0?0:[20,25,15,12,25,18,35,12,20,30][g];
  const items=[...Array(g==8?0:road?11:6)].map((_,i)=>{const bad=road&&i<7;let o;if(g==3){o=pup(fur[i%5]);o.scale.setScalar(.55)}else o=box(bad?1.4:.6,bad?1:.6,bad?1.8:.3,bad?[0xff2244,0xffcc00,0x33ddaa][i%3]:g<0?0xfff1dd:0xffd633);o.bad=bad;spot(o);if(g==3)o.position.y=0;return o});
@@ -153,5 +156,88 @@ const flip=k=>{D[k]=!D[k];save();theme();go("Settings")};
 const baseGo=go,basePlay=play;
 go=t=>{paused=false;baseGo(t);theme();if(t=="Settings")$("page").insertAdjacentHTML("beforeend",`<h2>System</h2><div class="card"><button onclick="flip('dark')">Theme: ${D.dark?"Dark":"Light"}</button> <button onclick="flip('mute')">Sound: ${D.mute?"Off":"On"}</button><p>Game controllers work in games where your browser allows it.</p></div><h2>${user}'s best scores</h2><div class="card">${names.map((n,i)=>n+": <b>"+(D.best[i]??"not played")+"</b>").join("<br>")}</div>`)};
 addEventListener("keydown",e=>{const t=[...document.querySelectorAll(".slots>*")],n=t.indexOf(document.activeElement),d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d&&t.length)t[n<0?0:(n+d+t.length)%t.length].focus()});
+/* Pup City: open-world game */
+names.push("Pup City");how.push("Rocco and Honey against Mr. Whiskers. Press the car button to hop in or out");codes.push(null);
+art.push("data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#ff5f9e"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect width="200" height="200" fill="url(#s)"/><path d="M0 130V80h30v20h20V55h35v50h25V70h30v35h20V85h40v115H0z" fill="#2a1b5e"/><rect x="50" y="135" width="100" height="30" rx="12" fill="#4cc3ff"/><circle cx="72" cy="167" r="12"/><circle cx="128" cy="167" r="12"/><text x="100" y="40" font-size="34" font-weight="bold" font-family="sans-serif" fill="#fff" text-anchor="middle">Pup City</text></svg>'));
+const M=(c,o,t,n,sec,r,say,x)=>({c,o,t,n,sec,r,say:say.split("|").map(l=>l.split(":")),...x});
+const jobs=[
+M("1. New in town","Drive to the pier","go",1,75,50,"Honey:Rocco. We've got one suitcase and four bones to our name.|Rocco:And each other. That's the good stuff.|Honey:Sweet. Still need rent. Take a car to the pier, someone's hiring."),
+M("1. New in town","Deliver three pizzas","go",3,90,90,"Biscuit:You two can drive? Three pizzas. Hot ones. Go!|Rocco:Do we get to eat one?|Biscuit:You get to keep your job."),
+M("2. The sign","Race home through 5 checkpoints","go",5,70,110,"Honey:There's a sign on Sunny Park. 'Car park coming soon.'|Rocco:That's where we met! Well, where we met last Tuesday.|Honey:It's where every pup in town plays. Run, the meeting's now."),
+M("2. The sign","Bring 4 pups to protest","go",4,120,140,"Mr. Whiskers:The park is mine, puppies. I have the paperwork.|Honey:Then we'll get every dog in the city to say no.|Rocco:I'll drive. You do the speeches."),
+M("3. The paper thief","Catch Mr. Whiskers' van","chase",1,75,180,"Biscuit:The real deed says the park belongs to the city. It's gone!|Honey:That van just left in a hurry.|Rocco:Not for long.",{van:1}),
+M("3. The paper thief","Sneak past guards and grab 3 clues","sneak",3,120,200,"Honey:The van was empty. He hid the pages in his yards.|Rocco:Guard dogs. Big ones.|Honey:So stay out of their sight. On paws is quieter."),
+M("4. Falling out","Find Honey's lost locket pieces","go",3,100,160,"Honey:You nearly got caught showing off. This isn't a game to me.|Rocco:I know. And your locket broke because of me.|Rocco:I'm going to find every piece."),
+M("4. Falling out","Chase down the squirrel courier","chase",1,70,220,"Honey:You found them all...|Rocco:Partners?|Honey:Partners. Now get that squirrel. He's carrying the last page."),
+M("5. Sunny Park","Get the deed to city hall: 8 checkpoints","go",8,95,300,"Mr. Whiskers:You'll never make it before closing time!|Honey:You drive. I'll navigate.|Rocco:Hold on to your ears.")];
+const ending="Mayor:This deed is real. Sunny Park stays a park, forever.|Mr. Whiskers:...Could I at least use the bench?|Honey:Only if you share.|Rocco:Honey, about that rent...|Honey:Watch the sunset first. The end.".split("|").map(l=>l.split(":"));
+function city(){
+ jx=jy=0;jump=false;paused=false;
+ if(!R){R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true}
+ D.city=D.city||{job:0,treats:0,turbo:false};const C=D.city;if(!C.story){C.story=1;C.job=0;C.seen=-1}
+ $("view").appendChild(R.domElement);$("jump").textContent="🚗";
+ $("game").insertAdjacentHTML("beforeend",'<canvas id="map" width="132" height="132"></canvas><button id="turbo"></button><div id="title"></div><div id="talk" hidden><b id="whom"></b><p id="line"></p><button id="next">Next</button></div>');
+ const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,400),sky=new THREE.Color(0x8fd3ff);S.background=sky;S.fog=new THREE.Fog(0x8fd3ff,50,120);
+ const size=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?80:60;cam.updateProjectionMatrix()};onresize=size;size();
+ S.add(new THREE.HemisphereLight(0xffffff,0x555577,.85));const sun=new THREE.DirectionalLight(0xfff1dd,.55);sun.position.set(30,60,20);S.add(sun);
+ const G=new THREE.BoxGeometry(1,1,1),M={},box=(w,h,d,c,x=0,y=0,z=0,p=S)=>{const m=new THREE.Mesh(G,M[c]||(M[c]=new THREE.MeshLambertMaterial({color:c})));m.scale.set(w,h,d);m.position.set(x,y,z);p.add(m);return m};
+ const group=()=>{const g=new THREE.Group();S.add(g);return g};
+ const pup=c=>{const p=group();box(.8,.7,1.3,c,0,.85,0,p);box(.85,.8,.75,c,0,1.55,.7,p);box(.45,.3,.3,0xfff1dd,0,1.4,1.2,p);box(.18,.15,.1,0x111111,0,1.52,1.38,p);[-.5,.5].forEach(x=>box(.2,.55,.35,0x5a3418,x,1.65,.65,p));[[-.28,.45],[.28,.45],[.28,-.45],[-.28,-.45]].forEach(a=>box(.24,.55,.24,c,a[0],.28,a[1],p));return p};
+ const car=(c,van)=>{const g=group();box(2,.8,3.8,c,0,.8,0,g);box(1.8,van?1.6:.8,van?2.6:1.8,van?0xffffff:0x9fdcff,0,van?2:1.6,-.3,g);[[-1,1.2],[1,1.2],[-1,-1.2],[1,-1.2]].forEach(a=>box(.4,.8,.8,0x15151f,a[0],.4,a[1],g));[-.6,.6].forEach(x=>box(.4,.25,.1,0xffee88,x,.9,1.93,g));return g};
+ box(124,.2,124,0x444652,0,-.1,0);
+ const centres=[-44,-22,0,22,44];
+ centres.forEach((x,i)=>centres.forEach((z,j)=>{const park=i==2&&j==2;box(14,.2,14,park?0x66bb55:0xc9c9d6,x,.05,z);
+  if(park){for(let t=0;t<4;t++){const a=x+(t%2?4:-4),b=z+(t<2?4:-4);box(.6,2,.6,0x7a4a2a,a,1,b);box(2.6,2.4,2.6,0x2f9e5b,a,3,b)}}
+  else{const h=5+(i*7+j*5)%11,c=[0xff8fa3,0x7aa2ff,0xffc861,0x9ee6c4,0xc59bff][(i+j*2)%5];box(10,h,10,c,x,h/2,z);box(10.6,.6,10.6,0x3a3a55,x,h+.3,z);for(let f=2;f<h-1;f+=2.5)box(10.1,1,10.1,0x34486e,x,f,z)}}));
+ for(let l=-55;l<=55;l+=22)for(let d=-54;d<58;d+=8){box(.25,.02,3,0xffe066,l,.02,d);box(3,.02,.25,0xffe066,d,.03,l)}
+  box(600,.2,600,0x1f8fa8,0,-.8,0);for(let v=-60;v<=60;v+=15)[[v,-60],[v,60],[-60,v],[60,v]].forEach(([x,z])=>{box(.5,5,.5,0x8a5a3a,x,2.5,z);box(3.6,.3,1,0x2f8f55,x,5.2,z);box(1,.3,3.6,0x2f8f55,x,5.3,z)});
+ const honey=pup(0xf0b45a);box(.5,.2,.3,0xff4f8b,0,2.05,.7,honey);honey.position.set(1.5,0,11);const guards=[0,1,2].map(()=>pup(0x2b2b33));let lines=null,li=0,after=null;
+ const show=()=>{$("whom").textContent=lines[li][0];$("line").textContent=lines[li][1]};
+ const talk=(l,f)=>{lines=l;li=0;after=f;$("talk").hidden=false;show()};
+ $("next").onclick=()=>{if(!lines)return;beep(440);if(++li<lines.length)return show();lines=null;$("talk").hidden=true;if(after)after()};
+ const me=pup(fur[D.fur]),cars=[0xff3355,0x33bbff,0xffcc22].map((c,i)=>{const o=car(c);o.position.set([3,-33,33][i],0,[8,14,-30][i]);return o});
+ const traffic=[...Array(9)].map((_,i)=>{const o=car([0x8855ee,0x44cc88,0xeeeeee][i%3]);o.ax=i%2;o.lane=-55+22*(i%6);o.dir=i%3?1:-1;o.t=Math.random()*110-55;return o});
+ const beam=box(1.5,30,1.5,0xffe94d),arrow=box(.3,.3,1.6,0xffe94d);let squirrel=null,px=0,pz=11,head=0,ride=null,step=0,left=0,target,last=performance.now(),time=0,bump=0;
+ const solid=(x,z,r)=>Math.abs(x)>58||Math.abs(z)>58||centres.some((a,i)=>centres.some((b,j)=>!(i==2&&j==2)&&Math.abs(x-a)<5+r&&Math.abs(z-b)<5+r));
+ const road=()=>-55+22*(Math.random()*6|0);
+ const spot=()=>Math.random()<.5?[road(),Math.random()*100-50]:[Math.random()*100-50,road()];
+ const next=()=>{const j=jobs[C.job];if(squirrel){S.remove(squirrel);squirrel=null}if(j.t=="chase"){squirrel=j.van?car(0x7a3ea8,true):pup(0xd2691e);squirrel.position.set(33,0,33);squirrel.to=[33,-33]}target=spot();
+  guards.forEach((g,i)=>{g.visible=j.t=="sneak";g.home=[road(),road()];g.position.set(g.home[0],0,g.home[1])})};
+ const start=()=>{const j=jobs[C.job];step=0;if(!j){if(squirrel)S.remove(squirrel);squirrel=null;guards.forEach(g=>g.visible=false);return}left=j.sec;next();
+  $("title").innerHTML=`<div>${j.c.slice(3)}<small>Chapter ${j.c[0]}</small></div>`;if(C.seen<C.job){C.seen=C.job;save();talk(j.say)}else talk(j.say.slice(-1))};start();
+ const label=()=>$("turbo").textContent=C.turbo?"Turbo fitted":"Buy turbo: 300 bones";label();
+ $("turbo").onclick=()=>{if(C.turbo)return;if(C.treats<300){toast("Finish missions to earn more bones");return}C.treats-=300;C.turbo=true;save();label();beep(880)};
+ const act=()=>{if(ride){const side=[[3,0],[-3,0],[0,3],[0,-3]].find(a=>!solid(px+a[0],pz+a[1],.6))||[0,0];ride=null;px+=side[0];pz+=side[1];beep(300);return}const c=cars.find(o=>Math.hypot(o.position.x-px,o.position.z-pz)<4);if(c){ride=c;px=c.position.x;pz=c.position.z;beep(600)}else toast("Walk up to a car first")};
+ const stick=$("stick"),knob=$("knob"),move=e=>{const r=stick.getBoundingClientRect();let x=(e.clientX-r.left-55)/40,z=(e.clientY-r.top-55)/40,l=Math.max(1,Math.hypot(x,z));jx=x/l;jy=z/l;knob.style.transform=`translate(${jx*32}px,${jy*32}px)`};
+ stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);move(e)};stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))move(e)};stick.onpointerup=stick.onpointercancel=()=>{jx=jy=0;knob.style.transform=""};$("jump").onpointerdown=()=>jump=true;
+ let held=false;
+ function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;if(paused){raf=requestAnimationFrame(frame);return}time+=dt;bump-=dt;
+  let x=jx+(keys.ArrowRight||keys.d||0)-(keys.ArrowLeft||keys.a||0),z=jy+(keys.ArrowDown||keys.s||0)-(keys.ArrowUp||keys.w||0);
+  try{const p=[...navigator.getGamepads()].find(Boolean);if(p){if(Math.abs(p.axes[0])>.2)x+=p.axes[0];if(Math.abs(p.axes[1])>.2)z+=p.axes[1];const b=p.buttons[0].pressed;if(b&&!held)jump=true;held=b}}catch(e){}
+  if(lines){if(jump)$("next").onclick();jump=false;const mx=(px+honey.position.x)/2,mz=(pz+honey.position.z)/2;me.visible=honey.visible=true;me.position.set(px,0,pz);honey.position.set(px+1.8,0,pz);me.rotation.y=.5;honey.rotation.y=-.5;cam.position.set(px+.9,3.4,pz+7);cam.lookAt(px+.9,1,pz);R.render(S,cam);raf=requestAnimationFrame(frame);return}
+  if(jump)act();jump=false;
+  honey.visible=!ride;{const hx=px-Math.sin(head)*2,hz=pz-Math.cos(head)*2,k=Math.min(1,6*dt);honey.position.set(honey.position.x+(hx-honey.position.x)*k,0,honey.position.z+(hz-honey.position.z)*k);honey.rotation.y=head}
+  const l=Math.max(1,Math.hypot(x,z)),sp=(ride?(C.turbo?26:18):7)*(bump>0?.3:1),nx=px+x/l*sp*dt,nz=pz+z/l*sp*dt,r=ride?1.3:.6;
+  if(!solid(nx,pz,r))px=nx;if(!solid(px,nz,r))pz=nz;if(x||z)head=Math.atan2(x,z);
+  if(ride){ride.position.set(px,0,pz);ride.rotation.y=head}me.visible=!ride;me.position.set(px,x||z?Math.abs(Math.sin(time*12))*.15:0,pz);me.rotation.y=head;
+  traffic.forEach(o=>{o.t+=o.dir*11*dt;if(Math.abs(o.t)>58)o.t=-o.dir*58;const a=o.lane+o.dir*2;o.position.set(o.ax?o.t:a,0,o.ax?a:o.t);o.rotation.y=o.ax?o.dir*Math.PI/2:o.dir>0?0:Math.PI;
+   if(bump<-1&&Math.hypot(o.position.x-px,o.position.z-pz)<(ride?3:2)){bump=.8;left-=5;beep(120);toast("Bump! 5 seconds lost")}});
+  const j=jobs[C.job];
+  if(j){
+  if(squirrel){const q=squirrel.position,dx=squirrel.to[0]-q.x,dz=squirrel.to[1]-q.z,d=Math.hypot(dx,dz);if(d<1){squirrel.to=Math.random()<.5?[road(),squirrel.to[1]]:[squirrel.to[0],road()]}else{const v=Math.min(d,(j.van?13:6)*dt);q.set(q.x+dx/d*v,0,q.z+dz/d*v);squirrel.rotation.y=Math.atan2(dx,dz)}target=[q.x,q.z]}
+  let caught=false;if(j.t=="sneak")guards.forEach((g,i)=>{const t=time*.8+i*2,x=g.home[0]+Math.sin(t)*7,z=g.home[1];g.position.set(x,0,z);g.rotation.y=Math.cos(t)>0?Math.PI/2:-Math.PI/2;if(Math.hypot(x-px,z-pz)<(ride?5:2.5))caught=true});
+  if(caught){toast("Spotted! Back to the start of the mission");beep(120);px=0;pz=11;ride=null;start()}
+  else if(Math.hypot(target[0]-px,target[1]-pz)<3.2){step++;beep(800);if(step>=j.n){C.treats+=j.r;C.job++;D.best[10]=Math.max(D.best[10]||0,C.job);save();toast("Mission passed. +"+j.r+" bones");if(jobs[C.job])start();else{start();$("title").innerHTML=`<div>Sunny Park<small>is saved</small></div>`;talk(ending,()=>toast("Story complete. The city is yours."))}}else next()}
+  else if((left-=dt)<0){toast("Time's up. Try again");start()}}
+  beam.position.set(target[0],15,target[1]);beam.scale.set(1+Math.sin(time*5)*.3,30,1+Math.sin(time*5)*.3);
+  beam.visible=arrow.visible=!!jobs[C.job];arrow.position.set(px,ride?4.2:3,pz);arrow.rotation.y=Math.atan2(target[0]-px,target[1]-pz);
+  const k=(Math.cos(time/40)+1)/2;sky.setRGB(.2+.8*k,.1+.45*k,.3+.15*k);S.fog.color.copy(sky);
+  cam.position.set(px,ride?20:13,pz+(ride?17:11));cam.lookAt(px,1,pz);R.render(S,cam);
+  const q=jobs[C.job];$("info").textContent=q?`${q.o}   ${step}/${q.n}   ${Math.ceil(left)}s   ${C.treats} bones`:`Free roam   ${C.treats} bones`;
+  const m=$("map").getContext("2d"),at=(v)=>6+(v+60);m.fillStyle="#10143fdd";m.fillRect(0,0,132,132);m.fillStyle="#8890b0";centres.forEach(a=>centres.forEach(b=>m.fillRect(at(a)-7,at(b)-7,14,14)));
+  [[target[0],target[1],"#ffe94d",5],[px,pz,"#4cf",4],...cars.map(o=>[o.position.x,o.position.z,"#f46",2])].forEach(d=>{m.fillStyle=d[2];m.fillRect(at(d[0])-d[3],at(d[1])-d[3],d[3]*2,d[3]*2)});
+  raf=requestAnimationFrame(frame)}
+ raf=requestAnimationFrame(frame)}
 if(user)go("Home");
 </script></html>
